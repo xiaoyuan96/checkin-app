@@ -9,6 +9,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 data class ApiResult(
@@ -99,8 +100,10 @@ object Api {
         Config.clearToken(ctx)
     }
 
-    suspend fun list(ctx: Context, filter: String): Pair<ApiResult, List<Person>> = withContext(Dispatchers.IO) {
-        val obj = request(ctx, "/api/list.php?filter=$filter", null, withToken = true)
+    suspend fun list(ctx: Context, filter: String, query: String = ""): Pair<ApiResult, List<Person>> = withContext(Dispatchers.IO) {
+        // 搜索词做 URL 编码，中文与特殊字符都能正确传给后端
+        val qParam = if (query.isEmpty()) "" else "&q=" + URLEncoder.encode(query, "UTF-8")
+        val obj = request(ctx, "/api/list.php?filter=$filter$qParam", null, withToken = true)
         val result = parse(obj)
         if (!result.ok) {
             return@withContext Pair(result, emptyList())

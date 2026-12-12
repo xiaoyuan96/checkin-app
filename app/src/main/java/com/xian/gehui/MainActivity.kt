@@ -2,7 +2,9 @@ package com.xian.gehui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -23,8 +25,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabUnsigned: Button
     private lateinit var tabSigned: Button
     private lateinit var tabAll: Button
+    private lateinit var etSearch: EditText
+    private lateinit var btnClearSearch: Button
 
     private var currentFilter = "signed"
+    private var currentQuery = ""
     private var adapter = PersonAdapter(emptyList())
 
     companion object {
@@ -50,6 +55,8 @@ class MainActivity : AppCompatActivity() {
         tabUnsigned = findViewById(R.id.tabUnsigned)
         tabSigned = findViewById(R.id.tabSigned)
         tabAll = findViewById(R.id.tabAll)
+        etSearch = findViewById(R.id.etSearch)
+        btnClearSearch = findViewById(R.id.btnClearSearch)
 
         recycler.layoutManager = LinearLayoutManager(this)
         recycler.adapter = adapter
@@ -57,6 +64,23 @@ class MainActivity : AppCompatActivity() {
         tabUnsigned.setOnClickListener { switchFilter("signed") }
         tabSigned.setOnClickListener { switchFilter("checked") }
         tabAll.setOnClickListener { switchFilter("all") }
+
+        // 搜索：点击按钮或输入法搜索键都触发
+        findViewById<Button>(R.id.btnSearch).setOnClickListener { applySearch() }
+        etSearch.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                applySearch()
+                true
+            } else {
+                false
+            }
+        }
+        btnClearSearch.setOnClickListener {
+            etSearch.setText("")
+            currentQuery = ""
+            btnClearSearch.visibility = Button.GONE
+            loadData()
+        }
 
         swipe.setOnRefreshListener { loadData() }
         swipe.setColorSchemeResources(R.color.accent, R.color.green)
@@ -83,6 +107,16 @@ class MainActivity : AppCompatActivity() {
         loadData()
     }
 
+    private fun applySearch() {
+        // 与网页版一致：最多 50 字符，去掉首尾空白
+        val typed = etSearch.text.toString().trim()
+        currentQuery = if (typed.length > 50) typed.substring(0, 50) else typed
+        etSearch.setText(currentQuery)
+        etSearch.setSelection(currentQuery.length)
+        btnClearSearch.visibility = if (currentQuery.isEmpty()) Button.GONE else Button.VISIBLE
+        loadData()
+    }
+
     private fun updateTabs() {
         fun style(btn: Button, active: Boolean) {
             btn.setBackgroundResource(
@@ -103,7 +137,7 @@ class MainActivity : AppCompatActivity() {
         swipe.isRefreshing = true
         lifecycleScope.launch {
             try {
-                val (result, people) = Api.list(this@MainActivity, currentFilter)
+                val (result, people) = Api.list(this@MainActivity, currentFilter, currentQuery)
                 if (result.ok) {
                     adapter = PersonAdapter(people)
                     recycler.adapter = adapter
