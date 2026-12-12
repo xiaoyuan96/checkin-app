@@ -118,7 +118,14 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this@MainActivity, result.error.ifEmpty { "加载失败" }, Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "连接失败：" + (e.message ?: "请检查网络"), Toast.LENGTH_LONG).show()
+                if (e is ApiException && e.apiReason == "unauthorized") {
+                    Config.clearToken(this@MainActivity)
+                    Toast.makeText(this@MainActivity, "登录已失效，请重新输入密码", Toast.LENGTH_SHORT).show()
+                    startActivity(Intent(this@MainActivity, LoginActivity::class.java))
+                    finish()
+                } else {
+                    Toast.makeText(this@MainActivity, "连接失败：" + (e.message ?: "请检查网络"), Toast.LENGTH_LONG).show()
+                }
             } finally {
                 swipe.isRefreshing = false
             }

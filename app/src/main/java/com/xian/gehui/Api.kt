@@ -58,6 +58,10 @@ object Api {
 
         val response = client.newCall(request).execute()
         response.use {
+            // 带令牌的请求遇到 401/403，说明服务端令牌已失效；登录请求本身也可能返回 401（密码错），故不在此列
+            if (withToken && (it.code == 401 || it.code == 403)) {
+                throw ApiException("unauthorized", "登录状态已失效")
+            }
             val text = it.body?.string() ?: throw ApiException("network", "服务器返回为空")
             return try {
                 JSONObject(text)

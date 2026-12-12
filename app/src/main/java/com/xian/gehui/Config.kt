@@ -21,10 +21,11 @@ object Config {
         prefs(ctx).getString(KEY_TOKEN, "") ?: ""
 
     fun setToken(ctx: Context, value: String) {
-        prefs(ctx).edit().putString(KEY_TOKEN, value).apply()
+        // commit 同步落盘：即使切后台后进程被系统回收，令牌也不会因异步写入丢失
+        prefs(ctx).edit().putString(KEY_TOKEN, value).commit()
     }
 
     fun clearToken(ctx: Context) {
-        prefs(ctx).edit().remove(KEY_TOKEN).apply()
+        prefs(ctx).edit().remove(KEY_TOKEN).commit()
     }
 }

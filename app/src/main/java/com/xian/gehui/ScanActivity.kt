@@ -1,5 +1,6 @@
 package com.xian.gehui
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,7 +66,13 @@ class ScanActivity : AppCompatActivity() {
                 }
                 showResult(title, message)
             } catch (e: Exception) {
-                Toast.makeText(this@ScanActivity, "连接失败：" + (e.message ?: "请检查网络"), Toast.LENGTH_LONG).show()
+                if (e is ApiException && e.apiReason == "unauthorized") {
+                    Config.clearToken(this@ScanActivity)
+                    Toast.makeText(this@ScanActivity, "登录已失效，请重新输入密码", Toast.LENGTH_SHORT).show()
+                    startActivity(Intent(this@ScanActivity, LoginActivity::class.java))
+                } else {
+                    Toast.makeText(this@ScanActivity, "连接失败：" + (e.message ?: "请检查网络"), Toast.LENGTH_LONG).show()
+                }
                 finish()
             }
         }
