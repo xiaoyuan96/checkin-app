@@ -11,7 +11,6 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
 class LoginActivity : AppCompatActivity() {
-    private lateinit var etServer: EditText
     private lateinit var etPassword: EditText
     private lateinit var btnLogin: Button
     private lateinit var progress: ProgressBar
@@ -20,30 +19,21 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
-        etServer = findViewById(R.id.etServer)
         etPassword = findViewById(R.id.etPassword)
         btnLogin = findViewById(R.id.btnLogin)
         progress = findViewById(R.id.progress)
 
-        val saved = Config.getServer(this)
-        etServer.setText(if (saved.isEmpty()) Config.DEFAULT_SERVER else saved)
-
         btnLogin.setOnClickListener { doLogin() }
+        Motion.reveal(findViewById(R.id.hero), R.anim.fade_in_up)
     }
 
     private fun doLogin() {
-        val server = etServer.text.toString().trim()
         val password = etPassword.text.toString()
-        if (server.isEmpty() || server == Config.DEFAULT_SERVER) {
-            Toast.makeText(this, "请填写你的服务器地址", Toast.LENGTH_SHORT).show()
-            return
-        }
         if (password.isEmpty()) {
             Toast.makeText(this, "请输入管理密码", Toast.LENGTH_SHORT).show()
             return
         }
 
-        Config.setServer(this, server)
         btnLogin.isEnabled = false
         progress.visibility = ProgressBar.VISIBLE
 

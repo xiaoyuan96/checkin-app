@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">歌会签到管理</string>
-    <string name="hint_server">服务器地址（https://你的域名）</string>
+    <string name="app_name">歌会签到</string>
     <string name="hint_password">管理密码</string>
-    <string name="btn_login">登录</string>
+    <string name="btn_login">进入签到台</string>
     <string name="tab_unsigned">待签到</string>
     <string name="tab_signed">已签到</string>
     <string name="tab_all">全部</string>
@@ -12,4 +11,5 @@
     <string name="scan_prompt">将二维码对准框内</string>
     <string name="empty_list">暂无报名记录</string>
     <string name="refresh">刷新</string>
+    <string name="server_badge">gehui2026.vae.plus</string>
 </resources>

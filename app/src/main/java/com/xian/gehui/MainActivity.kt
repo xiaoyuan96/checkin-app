@@ -16,7 +16,9 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private lateinit var recycler: RecyclerView
     private lateinit var swipe: SwipeRefreshLayout
-    private lateinit var tvStats: TextView
+    private lateinit var tvTotal: TextView
+    private lateinit var tvChecked: TextView
+    private lateinit var tvSigned: TextView
     private lateinit var tvEmpty: TextView
     private lateinit var tabUnsigned: Button
     private lateinit var tabSigned: Button
@@ -41,7 +43,9 @@ class MainActivity : AppCompatActivity() {
 
         recycler = findViewById(R.id.recycler)
         swipe = findViewById(R.id.swipe)
-        tvStats = findViewById(R.id.tvStats)
+        tvTotal = findViewById(R.id.tvTotal)
+        tvChecked = findViewById(R.id.tvChecked)
+        tvSigned = findViewById(R.id.tvSigned)
         tvEmpty = findViewById(R.id.tvEmpty)
         tabUnsigned = findViewById(R.id.tabUnsigned)
         tabSigned = findViewById(R.id.tabSigned)
@@ -55,6 +59,7 @@ class MainActivity : AppCompatActivity() {
         tabAll.setOnClickListener { switchFilter("all") }
 
         swipe.setOnRefreshListener { loadData() }
+        swipe.setColorSchemeResources(R.color.accent, R.color.green)
 
         findViewById<Button>(R.id.btnScan).setOnClickListener {
             startActivityForResult(Intent(this, ScanActivity::class.java), REQ_SCAN)
@@ -68,6 +73,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        Motion.reveal(findViewById(R.id.header), R.anim.fade_in_up)
         loadData()
     }
 
@@ -79,12 +85,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateTabs() {
         fun style(btn: Button, active: Boolean) {
-            btn.backgroundTintList = ContextCompat.getColorStateList(
-                this, if (active) R.color.brand_blue else R.color.divider
+            btn.setBackgroundResource(
+                if (active) R.drawable.bg_tab_active else R.drawable.bg_tab_idle
             )
             btn.setTextColor(
                 ContextCompat.getColor(
-                    this, if (active) android.R.color.white else R.color.text_primary
+                    this, if (active) R.color.tab_active_text else R.color.text_secondary
                 )
             )
         }
@@ -104,10 +110,9 @@ class MainActivity : AppCompatActivity() {
                     tvEmpty.visibility = if (people.isEmpty()) TextView.VISIBLE else TextView.GONE
                     val stats = result.data.optJSONObject("stats")
                     if (stats != null) {
-                        val total = stats.optInt("total")
-                        val checked = stats.optInt("checked")
-                        val signed = stats.optInt("signed")
-                        tvStats.text = "报名 $total · 已签到 $checked · 待签到 $signed"
+                        tvTotal.text = stats.optInt("total").toString()
+                        tvChecked.text = stats.optInt("checked").toString()
+                        tvSigned.text = stats.optInt("signed").toString()
                     }
                 } else {
                     Toast.makeText(this@MainActivity, result.error.ifEmpty { "加载失败" }, Toast.LENGTH_SHORT).show()

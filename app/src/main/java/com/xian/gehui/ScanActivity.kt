@@ -37,6 +37,7 @@ class ScanActivity : AppCompatActivity() {
         options.setPrompt(getString(R.string.scan_prompt))
         options.setCameraId(0)
         options.setBeepEnabled(true)
+        options.setCaptureActivity(PortraitCaptureActivity::class.java)
         options.setOrientationLocked(true)
         options.setBarcodeImageEnabled(false)
         scanLauncher.launch(options)

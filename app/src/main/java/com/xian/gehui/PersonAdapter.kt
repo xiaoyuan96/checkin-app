@@ -10,8 +10,11 @@ import androidx.recyclerview.widget.RecyclerView
 class PersonAdapter(private val items: List<Person>) : RecyclerView.Adapter<PersonAdapter.VH>() {
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
+        val bar: View = view.findViewById(R.id.vBar)
+        val dot: View = view.findViewById(R.id.vDot)
         val name: TextView = view.findViewById(R.id.tvName)
         val phone: TextView = view.findViewById(R.id.tvPhone)
+        val qq: TextView = view.findViewById(R.id.tvQQ)
         val seat: TextView = view.findViewById(R.id.tvSeat)
         val time: TextView = view.findViewById(R.id.tvTime)
         val status: TextView = view.findViewById(R.id.tvStatus)
@@ -24,12 +27,10 @@ class PersonAdapter(private val items: List<Person>) : RecyclerView.Adapter<Pers
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val p = items[position]
+        val ctx = holder.itemView.context
         holder.name.text = p.name.ifEmpty { "未填写昵称" }
-        holder.phone.text = if (p.phone.length == 11) {
-            p.phone.substring(0, 3) + "****" + p.phone.substring(7)
-        } else {
-            p.phone
-        }
+        holder.phone.text = if (p.phone.isEmpty()) "—" else p.phone
+        holder.qq.text = if (p.qq.isEmpty()) "QQ 未填写" else "QQ ${p.qq}"
         holder.seat.text = p.seat.ifEmpty { "待分配" }
         holder.time.text = if (p.checkedIn && p.time.isNotEmpty()) {
             "签到 " + p.time.substring(11)
@@ -39,10 +40,14 @@ class PersonAdapter(private val items: List<Person>) : RecyclerView.Adapter<Pers
 
         if (p.checkedIn) {
             holder.status.text = "已签到"
-            holder.status.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.green))
+            holder.status.setTextColor(ContextCompat.getColor(ctx, R.color.success))
+            holder.dot.setBackgroundResource(R.drawable.bg_dot_done)
+            holder.bar.setBackgroundColor(ContextCompat.getColor(ctx, R.color.success))
         } else {
             holder.status.text = "待签到"
-            holder.status.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.amber))
+            holder.status.setTextColor(ContextCompat.getColor(ctx, R.color.warning))
+            holder.dot.setBackgroundResource(R.drawable.bg_dot_pending)
+            holder.bar.setBackgroundColor(ContextCompat.getColor(ctx, R.color.accent))
         }
     }
 

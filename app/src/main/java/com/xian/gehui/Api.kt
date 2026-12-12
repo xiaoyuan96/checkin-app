@@ -22,6 +22,7 @@ class Person(
     val id: Int,
     val name: String,
     val phone: String,
+    val qq: String,
     val seat: String,
     val seatKind: String,
     val checkedIn: Boolean,
@@ -39,7 +40,7 @@ object Api {
 
     private fun base(ctx: Context): String {
         val s = Config.getServer(ctx)
-        if (s.isEmpty()) throw ApiException("no_server", "请先在登录页填写服务器地址")
+        if (s.isEmpty()) throw ApiException("no_server", "服务器地址未配置")
         return s
     }
 
@@ -109,6 +110,7 @@ object Api {
                     id = row.optInt("id"),
                     name = row.optString("nickname"),
                     phone = row.optString("phone"),
+                    qq = row.optString("qq"),
                     seat = row.optString("seat_value"),
                     seatKind = row.optString("seat_kind"),
                     checkedIn = row.optInt("checked_in") == 1,

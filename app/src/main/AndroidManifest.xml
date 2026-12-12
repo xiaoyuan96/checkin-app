@@ -33,6 +33,13 @@
             android:name=".ScanActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+
+        <!-- ZXing 扫码载体：显式声明竖屏，杜绝自动转横屏 -->
+        <activity
+            android:name=".PortraitCaptureActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="stateAlwaysHidden" />
     </application>
 
 </manifest>
