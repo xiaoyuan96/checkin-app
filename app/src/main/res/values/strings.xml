@@ -12,4 +12,7 @@
     <string name="empty_list">暂无报名记录</string>
     <string name="refresh">刷新</string>
     <string name="server_badge">gehui2026.vae.plus</string>
+    <string name="hint_search">搜索昵称 / 手机号 / QQ</string>
+    <string name="btn_search">搜索</string>
+    <string name="btn_clear">清除</string>
 </resources>
