@@ -19,6 +19,14 @@ data class ApiResult(
     val data: JSONObject = JSONObject()
 )
 
+/** 名单同步结果：notModified 表示 ETag 命中，名单未变化。 */
+data class ManifestResult(
+    val ok: Boolean,
+    val notModified: Boolean = false,
+    val data: JSONObject = JSONObject(),
+    val error: String = ""
+)
+
 class Person(
     val id: Int,
     val name: String,
@@ -39,52 +47,62 @@ object Api {
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
+    // 弱网签到/名单用短超时：快速失败入队，不让界面长时间卡住
+    private val fastClient = OkHttpClient.Builder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .build()
+
     private fun base(ctx: Context): String {
         val s = Config.getServer(ctx)
         if (s.isEmpty()) throw ApiException("no_server", "服务器地址未配置")
         return s
     }
 
-    private fun request(ctx: Context, path: String, body: JSONObject?, withToken: Boolean): JSONObject {
+    /**
+     * 原始请求，返回 (HTTP 状态码, 响应体字符串, ETag)。
+     * 带令牌的请求遇 401/403 统一抛 unauthorized，由界面跳登录。
+     */
+    private fun raw(
+        ctx: Context,
+        path: String,
+        body: JSONObject?,
+        withToken: Boolean,
+        fast: Boolean = false,
+        extraHeaders: Map<String, String> = emptyMap()
+    ): Triple<Int, String, String> {
         val url = base(ctx) + path
         val builder = Request.Builder().url(url)
         if (withToken) {
             builder.header("Authorization", "Bearer " + Config.getToken(ctx))
         }
+        extraHeaders.forEach { (k, v) -> builder.header(k, v) }
         val request = if (body != null) {
             builder.post(body.toString().toRequestBody(jsonType)).build()
         } else {
             builder.get().build()
         }
 
-        val response = client.newCall(request).execute()
-        response.use {
-            // 带令牌的请求遇到 401/403，说明服务端令牌已失效；登录请求本身也可能返回 401（密码错），故不在此列
-            if (withToken && (it.code == 401 || it.code == 403)) {
+        val cli = if (fast) fastClient else client
+        cli.newCall(request).execute().use { resp ->
+            if (withToken && (resp.code == 401 || resp.code == 403)) {
                 throw ApiException("unauthorized", "登录状态已失效")
             }
-            val text = it.body?.string() ?: throw ApiException("network", "服务器返回为空")
-            return try {
-                JSONObject(text)
-            } catch (e: Exception) {
-                throw ApiException("format", "服务器返回格式异常")
-            }
+            val text = resp.body?.string() ?: ""
+            return Triple(resp.code, text, resp.header("ETag") ?: "")
         }
     }
 
-    private fun parse(obj: JSONObject): ApiResult {
-        val ok = obj.optBoolean("ok", false)
-        return ApiResult(
-            ok = ok,
-            error = obj.optString("error", ""),
-            reason = obj.optString("reason", ""),
-            data = obj
-        )
-    }
+    private fun parse(obj: JSONObject): ApiResult = ApiResult(
+        ok = obj.optBoolean("ok", false),
+        error = obj.optString("error", ""),
+        reason = obj.optString("reason", ""),
+        data = obj
+    )
 
     suspend fun login(ctx: Context, password: String): ApiResult = withContext(Dispatchers.IO) {
         val body = JSONObject().put("password", password).put("label", "安卓客户端")
-        val obj = request(ctx, "/api/login.php", body, withToken = false)
+        val obj = JSONObject(raw(ctx, "/api/login.php", body, withToken = false).second)
         val result = parse(obj)
         if (result.ok) {
             Config.setToken(ctx, obj.optString("token", ""))
@@ -94,7 +112,7 @@ object Api {
 
     suspend fun logout(ctx: Context) = withContext(Dispatchers.IO) {
         try {
-            request(ctx, "/api/logout.php", JSONObject(), withToken = true)
+            raw(ctx, "/api/logout.php", JSONObject(), withToken = true)
         } catch (_: Exception) {
         }
         Config.clearToken(ctx)
@@ -103,7 +121,7 @@ object Api {
     suspend fun list(ctx: Context, filter: String, query: String = ""): Pair<ApiResult, List<Person>> = withContext(Dispatchers.IO) {
         // 搜索词做 URL 编码，中文与特殊字符都能正确传给后端
         val qParam = if (query.isEmpty()) "" else "&q=" + URLEncoder.encode(query, "UTF-8")
-        val obj = request(ctx, "/api/list.php?filter=$filter$qParam", null, withToken = true)
+        val obj = JSONObject(raw(ctx, "/api/list.php?filter=$filter$qParam", null, withToken = true).second)
         val result = parse(obj)
         if (!result.ok) {
             return@withContext Pair(result, emptyList())
@@ -129,12 +147,51 @@ object Api {
     }
 
     suspend fun stats(ctx: Context): ApiResult = withContext(Dispatchers.IO) {
-        val obj = request(ctx, "/api/list.php?filter=all", null, withToken = true)
+        val obj = JSONObject(raw(ctx, "/api/list.php?filter=all", null, withToken = true).second)
         parse(obj)
     }
 
+    /** 拉取精简签到名单；version 非空时带 If-None-Match，未变化返回 304。 */
+    suspend fun manifest(ctx: Context, version: String): ManifestResult = withContext(Dispatchers.IO) {
+        val headers = if (version.isEmpty()) emptyMap() else mapOf("If-None-Match" to "\"$version\"")
+        val (code, text, _) = raw(
+            ctx, "/api/checkin_manifest.php", null, withToken = true,
+            fast = true, extraHeaders = headers
+        )
+        if (code == 304) {
+            return@withContext ManifestResult(ok = true, notModified = true)
+        }
+        if (code != 200) {
+            return@withContext ManifestResult(ok = false, error = "名单加载失败（$code）")
+        }
+        val obj = try {
+            JSONObject(text)
+        } catch (e: Exception) {
+            return@withContext ManifestResult(ok = false, error = "名单格式异常")
+        }
+        if (!obj.optBoolean("ok")) {
+            return@withContext ManifestResult(ok = false, error = obj.optString("error", "名单加载失败"))
+        }
+        ManifestResult(ok = true, data = obj)
+    }
+
+    /** 单条签到：payload 支持二维码 XG:<token>，也支持完整手机号兜底。 */
     suspend fun checkin(ctx: Context, payload: String): ApiResult = withContext(Dispatchers.IO) {
         val body = JSONObject().put("payload", payload)
-        parse(request(ctx, "/api/checkin.php", body, withToken = true))
+        parse(JSONObject(raw(ctx, "/api/checkin.php", body, withToken = true, fast = true).second))
+    }
+
+    /** 手机号签到兜底：扫码扫不上时用完整手机号。 */
+    suspend fun checkinByPhone(ctx: Context, phone: String): ApiResult = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("phone", phone)
+        parse(JSONObject(raw(ctx, "/api/checkin.php", body, withToken = true, fast = true).second))
+    }
+
+    /** 离线队列批量补传：一次请求提交多条，弱网下减少往返。 */
+    suspend fun checkinBatch(ctx: Context, keys: List<String>): ApiResult = withContext(Dispatchers.IO) {
+        val arr = JSONArray()
+        keys.forEach { arr.put(JSONObject().put("k", it)) }
+        val body = JSONObject().put("batch", arr)
+        parse(JSONObject(raw(ctx, "/api/checkin.php", body, withToken = true, fast = true).second))
     }
 }

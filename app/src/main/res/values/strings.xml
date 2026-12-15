@@ -15,4 +15,10 @@
     <string name="hint_search">搜索昵称 / 手机号 / QQ</string>
     <string name="btn_search">搜索</string>
     <string name="btn_clear">清除</string>
+    <string name="btn_manual">手机号签到</string>
+    <string name="title_manual_checkin">手机号签到</string>
+    <string name="tip_manual_checkin">二维码扫不上时，输入报名填写的完整手机号即可签到。签到结果与扫码一致。</string>
+    <string name="hint_phone_manual">请输入 11 位手机号</string>
+    <string name="btn_manual_submit">确认签到</string>
+    <string name="btn_back">返回列表</string>
 </resources>

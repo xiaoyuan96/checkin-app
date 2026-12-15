@@ -27,6 +27,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabAll: Button
     private lateinit var etSearch: EditText
     private lateinit var btnClearSearch: Button
+    private lateinit var tvSyncStatus: TextView
 
     private var currentFilter = "signed"
     private var currentQuery = ""
@@ -34,6 +35,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val REQ_SCAN = 1001
+        const val REQ_MANUAL = 1002
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +59,7 @@ class MainActivity : AppCompatActivity() {
         tabAll = findViewById(R.id.tabAll)
         etSearch = findViewById(R.id.etSearch)
         btnClearSearch = findViewById(R.id.btnClearSearch)
+        tvSyncStatus = findViewById(R.id.tvSyncStatus)
 
         recycler.layoutManager = LinearLayoutManager(this)
         recycler.adapter = adapter
@@ -89,6 +92,10 @@ class MainActivity : AppCompatActivity() {
             startActivityForResult(Intent(this, ScanActivity::class.java), REQ_SCAN)
         }
 
+        findViewById<Button>(R.id.btnManual).setOnClickListener {
+            startActivityForResult(Intent(this, ManualCheckinActivity::class.java), REQ_MANUAL)
+        }
+
         findViewById<Button>(R.id.btnLogout).setOnClickListener {
             lifecycleScope.launch {
                 Api.logout(this@MainActivity)
@@ -99,6 +106,42 @@ class MainActivity : AppCompatActivity() {
 
         Motion.reveal(findViewById(R.id.header), R.anim.fade_in_up)
         loadData()
+        renderSyncStatus()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 每次回到列表：静默刷新名单 + 补传离线队列（网络失败自动保留，不影响使用）
+        lifecycleScope.launch {
+            try {
+                Sync.refreshManifest(this@MainActivity)
+                val outcome = Sync.drainQueue(this@MainActivity)
+                if (outcome.synced > 0) {
+                    loadData()
+                    Toast.makeText(this@MainActivity, "已同步 ${outcome.synced} 条签到", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                if (e is ApiException && e.apiReason == "unauthorized") {
+                    Config.clearToken(this@MainActivity)
+                    Toast.makeText(this@MainActivity, "登录已失效，请重新输入密码", Toast.LENGTH_SHORT).show()
+                    startActivity(Intent(this@MainActivity, LoginActivity::class.java))
+                    finish()
+                }
+            } finally {
+                renderSyncStatus()
+            }
+        }
+    }
+
+    /** 显示离线状态：仅在本机有待同步记录时提示，避免平时打扰。 */
+    private fun renderSyncStatus() {
+        val queued = OfflineStore.queueSize(this)
+        if (queued > 0) {
+            tvSyncStatus.visibility = TextView.VISIBLE
+            tvSyncStatus.text = "本机有 $queued 条签到待同步 · 联网后自动完成"
+        } else {
+            tvSyncStatus.visibility = TextView.GONE
+        }
     }
 
     private fun switchFilter(filter: String) {
@@ -168,8 +211,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQ_SCAN) {
+        if (requestCode == REQ_SCAN || requestCode == REQ_MANUAL) {
             loadData()
+            renderSyncStatus()
         }
     }
 }

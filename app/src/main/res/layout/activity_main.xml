@@ -284,19 +284,55 @@
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-    <!-- 主行动按钮：琥珀渐变，深色文字保证对比度 -->
-    <Button
-        android:id="@+id/btnScan"
+    <!-- 离线/同步状态条：弱网时在名单上方提示本机待同步条数 -->
+    <TextView
+        android:id="@+id/tvSyncStatus"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
+        android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
         android:layout_marginEnd="20dp"
-        android:layout_marginBottom="20dp"
-        android:background="@drawable/bg_btn_scan"
-        android:stateListAnimator="@null"
-        android:text="@string/btn_scan"
-        android:textColor="#1A1200"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_stat"
+        android:paddingStart="14dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="10dp"
+        android:textColor="@color/accent"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- 底部操作区：扫码为主，手机号签到兜底 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="20dp">
+
+        <Button
+            android:id="@+id/btnManual"
+            android:layout_width="0dp"
+            android:layout_height="54dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_ghost"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_manual"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnScan"
+            android:layout_width="0dp"
+            android:layout_height="54dp"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_scan"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_scan"
+            android:textColor="#1A1200"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </LinearLayout>
